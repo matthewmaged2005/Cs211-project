@@ -1,0 +1,87 @@
+import re
+
+# Define token specifications
+token_specification = [
+    ('KEYWORD',    r'\b(int|float|if|else|while|for|return|void|char|double|break|continue)\b'),
+    ('IDENTIFIER', r'\b[a-zA-Z_][a-zA-Z0-9_]*\b'),
+    ('FLOAT',      r'\b\d+\.\d+\b'),
+    ('INTEGER',    r'\b\d+\b'),
+    ('OPERATOR',   r'==|!=|<=|>=|[+\-*/=<>]'),
+    ('PUNCTUATION',r'[;,\(\)\{\}]'),
+    ('NEWLINE',    r'\n'),
+    ('SKIP',       r'[ \t]+'),
+    ('MISMATCH',   r'.'),
+]
+
+# Compile regex
+tok_regex = '|'.join('(?P<%s>%s)' % pair for pair in token_specification)
+get_token = re.compile(tok_regex).match
+
+def tokenize(code):
+    line_num = 1
+    line_start = 0
+    pos = 0
+    mo = get_token(code)
+    tokens = []
+    while mo is not None:
+        kind = mo.lastgroup
+        value = mo.group()
+        if kind == 'NEWLINE':
+            line_start = mo.end()
+            line_num += 1
+        elif kind == 'SKIP':
+            pass
+        elif kind == 'MISMATCH':
+            print(f'Unexpected character {value!r} on line {line_num}')
+        else:
+            tokens.append((kind, value, line_num))
+        pos = mo.end()
+        mo = get_token(code, pos)
+    return tokens
+
+if __name__ == "__main__":
+    print("=== Lexical Analyzer ===")
+    print("Enter your code (end with an empty line):")
+    print("Example:")
+    print("int main() {")
+    print("    float x = 3.14;")
+    print("    return 0;")
+    print("}")
+    print("\nYour code:")
+    
+    lines = []
+    while True:
+        line = input()
+        if line.strip() == "":
+            break
+        lines.append(line)
+    
+    code = '\n'.join(lines)
+    tokens = tokenize(code)
+    
+    print("\n" + "="*50)
+    print("TOKENS ANALYSIS")
+    print("="*50)
+    print("{:<12} {:<20} {:<5}".format("Type", "Value", "Line"))
+    print("-" * 40)
+    
+    for token in tokens:
+        print("{:<12} {:<20} {:<5}".format(token[0], token[1], token[2]))
+    
+    print("\n" + "="*50)
+    print("SUMMARY")
+    print("="*50)
+    
+    # Count token types
+    token_counts = {}
+    for token in tokens:
+        token_type = token[0]
+        if token_type in token_counts:
+            token_counts[token_type] += 1
+        else:
+            token_counts[token_type] = 1
+    
+    for token_type, count in token_counts.items():
+        print(f"{token_type}: {count} tokens")
+    
+    print(f"\nTotal tokens found: {len(tokens)}")
